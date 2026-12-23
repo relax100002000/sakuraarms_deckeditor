@@ -131,34 +131,58 @@ function cardRange(c) { return rangeSet(c[RANGE]).concat(rangeSet(c[RANGE2])).fi
 /* ========================================================= */
 
 var placeholderCache = {};
-var failedSrc = {};
+var failedImg = {};	// 圖檔名 → true
 var srcCard = {};
+
+// 新幕舊官網會把手機的請求全部轉到手機版網站 (sp/)，電腦的則相反，兩邊的圖檔路徑不同。
+// 先依裝置猜，讀不到就換另一邊，並記住讀得到的那邊
+const IMG_BASE_NA_SP = "https://main-bakafire.ssl-lolipop.jp/furuyoni/sp/na/list/card_image/";
+const NA_ROMAJI = { "14": "honoka", "16": "yatsuha", "17": "hatsumi", "18": "mizuki", "20": "kanawe", "21": "kamuwi", "22": "renri", "23": "akina", "24": "shisui", "25": "misora", "26": "innealra" };
+var naSp = /iPhone|iPod|iPad|Android|Mobile/i.test(navigator.userAgent);
+
+function imgUrl(card, sp)
+{
+	if(!isNA(card)) return IMG_BASE + card[IMG] + ".webp";
+	if(!sp) return IMG_BASE_NA + card[IMG] + ".png";
+	if(card[ID] == "22-O-S4KI") return IMG_BASE_NA_SP + "na_22_kiriko_o_s_4.png";
+	return IMG_BASE_NA_SP + card[IMG].split("/")[1].replace(/^na_(\d\d)/, function(m, no) { return m + "_" + NA_ROMAJI[no]; }) + ".png";
+}
 
 function cardImgSrc(card)
 {
 	if(!card) return "img/empty.jpg";
-	var src = (isNA(card) ? IMG_BASE_NA : IMG_BASE) + card[IMG] + (isNA(card) ? ".png" : ".webp");
+	if(failedImg[card[IMG]]) return makePlaceholder(card);
+	var src = imgUrl(card, naSp);
 	srcCard[src] = card;
-	return failedSrc[src] ? makePlaceholder(card) : src;
+	return src;
 }
 
-// 新幕舊官網一次讀太多張會斷線，所以失敗時先隔一下重試，仍失敗才換文字卡
-const IMG_RETRY = 3;
+// 失敗時隔一下重試 (舊官網一次讀太多張會斷線；新幕的圖每次換另一邊的路徑)，仍失敗才換文字卡
+const IMG_RETRY = 4;
 document.addEventListener('error', function(e) {
 	var img = e.target;
 	if(!img || img.tagName !== 'IMG') return;
-	var src = img.getAttribute('src') || "";
-	if(!srcCard[src]) return;
-	if(failedSrc[src]) { img.setAttribute('src', makePlaceholder(srcCard[src])); return; }
-	img._try = img._trySrc == src ? img._try + 1 : 1;
-	img._trySrc = src;
-	if(img._try <= IMG_RETRY)
+	var src = img.getAttribute('src') || "", card = srcCard[src];
+	if(!card) return;
+	if(failedImg[card[IMG]]) { img.setAttribute('src', makePlaceholder(card)); return; }
+	img._try = img._tryCard === card ? img._try + 1 : 1;
+	img._tryCard = card;
+	if(img._try > IMG_RETRY)
 	{
-		setTimeout(function() { if(img.getAttribute('src') == src) img.setAttribute('src', src); }, 300 * img._try + Math.random() * 700);
+		failedImg[card[IMG]] = true;
+		img.setAttribute('src', makePlaceholder(card));
 		return;
 	}
-	failedSrc[src] = true;
-	img.setAttribute('src', makePlaceholder(srcCard[src]));
+	var next = isNA(card) ? imgUrl(card, src.indexOf(IMG_BASE_NA_SP) != 0) : src;
+	srcCard[next] = card;
+	// 第一次失敗多半是路徑不對，馬上換；之後才拉開間隔
+	setTimeout(function() { if(img.getAttribute('src') == src) img.setAttribute('src', next); }, isNA(card) && img._try == 1 ? 0 : 300 * img._try + Math.random() * 700);
+}, true);
+
+document.addEventListener('load', function(e) {
+	var src = e.target && e.target.tagName === 'IMG' ? e.target.getAttribute('src') || "" : "";
+	if(src.indexOf(IMG_BASE_NA_SP) == 0) naSp = true;
+	else if(src.indexOf(IMG_BASE_NA) == 0) naSp = false;
 }, true);
 
 function makePlaceholder(card)
