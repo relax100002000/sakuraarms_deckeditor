@@ -55,6 +55,9 @@ python tools/build_card_info.py sakura-s1-2.js sakura-s10-2.js
 卡圖外連官網（再演）與舊官網（新幕），本 repo 不含卡圖。
 
 ## Release note
+20261223 v1.01
+1. search/ 卡片搜尋頁：卡片詳細頁可左右滑切換上一張／下一張(往左滑＝下一張、往右滑＝上一張；短距離、上下或斜向滑動不會切換)
+
 20261223 v1.00
 1. First release.
 2. 完全戦、起源戦、古典戦
