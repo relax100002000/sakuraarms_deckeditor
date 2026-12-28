@@ -3,6 +3,8 @@
 'use strict';
 (function(){
 var THEME_KEY = 'sakurasearch_theme', PAGE_SIZE = 60, CMT = '_SAKURAcomment';
+var LANG_KEY = 'sakurasearch_lang';
+function lang(){ return localStorage.getItem(LANG_KEY) == 'TW' ? 'TW' : 'JP'; }
 var results = [], shown = 0, currentIdx = -1;
 function el(id){ return document.getElementById(id); }
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -349,14 +351,14 @@ function infoTable(c){
 	function chip(hex, t){ return '<i class="color-chip" style="background:' + hex + '"></i>' + esc(t); }
 	function pair(a, b){ return a === '' ? '' : esc(a) + (two ? '　<small>傘開</small> ' + esc(b || '—') : ''); }
 	r('卡號', esc(officialNo(c)));
-	r('卡名', '<b>' + esc(c[NAME]) + '</b>' + (c[NAMEZH] && c[NAMEZH] != c[NAME] ? '<br>' + esc(c[NAMEZH]) : ''));
+	r('卡名', '<b>' + esc(lang() == 'TW' && c[NAMEZH] ? c[NAMEZH] : c[NAME]) + '</b>');
 	r('メガミ', isExtra(c) ? chip(megamiOf(c).hex, megamiOf(c).name) : ownersOf[c[ID]].map(function(v){ return chip(megamiByNo[vNo(v)].hex, variantName(v)); }).join('<br>'));
 	r('種類', (isExtra(c) ? '追加札' : isSpecial(c) ? SPECIAL : NORMAL) + (c[TYPE] ? '　' + chip(TYPE_HEX[c[TYPE]] || '#777', c[TYPE]) : '') + (c[SUB] ? ' / ' + chip(SUB_HEX[c[SUB]], c[SUB]) : ''));
 	r('適正距離', pair(c[RANGE], c[RANGE2])); r('傷害', pair(c[DAMAGE], c[DAMAGE2]));
 	r('納', c[CAPACITY] === '' ? '' : c[CAPACITY] + (c[GROW] !== '' ? '　生育 ' + c[GROW] : '')); r('消費', c[COST] === '' ? '' : esc(c[COST]));
 	if(c[FROM]) r('取得方式', esc(cardById[c[FROM]][NAME]));
-	rows.push('<tr><td colspan="2">' + (formatText(c[TEXT]) || '<span class="note">（無效果）</span>') + '</td></tr>');
-	if(c[TEXTZH]) rows.push('<tr class="origin"><td colspan="2">' + formatText(c[TEXTZH]) + '</td></tr>');
+	var txt = lang() == 'TW' && c[TEXTZH] ? c[TEXTZH] : c[TEXT];
+	rows.push('<tr><td colspan="2">' + (formatText(txt) || '<span class="note">（無效果）</span>') + '</td></tr>');
 	return '<table class="info">' + rows.join('') + '</table>';
 }
 function exGrid(list){
@@ -612,6 +614,13 @@ var deferredPrompt = null;
 if('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js'); });
 window.__proto = {state: state, compute: compute, run: run, parseQuery: parseQuery, deck: deck, deckAdd: deckAdd, deckRemove: deckRemove, deckCode: deckCode, loadCode: loadCode, saveAs: saveAs, readNames: readNames, showDetail: showDetail};
 fromURL(); el('q').value = state.q; el('searchbox').classList.toggle('has', !!state.q);
+/* ===== 語言 (JP／TW)：效果文字（與卡名）依目前語言顯示，沒有中文時顯示日文 ===== */
+function applyLang(){ document.querySelectorAll('#langSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.lang == lang()); }); }
+document.querySelectorAll('#langSeg button').forEach(function(b){ b.addEventListener('click', function(){
+	localStorage.setItem(LANG_KEY, b.dataset.lang); applyLang(); run(true);
+	if(el('detailSheet').classList.contains('open') && currentIdx >= 0) showDetail(currentIdx);
+}); });
+applyLang();
 applyTheme(); run();
 })();
 

@@ -55,6 +55,9 @@ python tools/build_card_info.py sakura-s1-2.js sakura-s10-2.js
 卡圖外連官網（再演）與舊官網（新幕），本 repo 不含卡圖。
 
 ## Release note
+20261228 v1.05
+1. search/：新增 JP／TW 語言切換，卡名與效果文字依目前語言顯示（沒有中文時顯示日文）
+
 20261228 v1.04
 1. 牌組中不符合構築規則的卡改為紫色虛線框（與禁限卡外框區分）
 
